@@ -1,0 +1,39 @@
+{
+  "name": "dsh-vision-adapter",
+  "version": "0.1.0",
+  "description": "给 DeepSeek Harness 加视觉能力：图片交给 Kimi 视觉模型、文字交给 DeepSeek 的进程内 LLM 适配器。安装即用，拖图识别。",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "files": [
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "vision",
+    "multimodal",
+    "kimi",
+    "llm-adapter"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/dsh-llm": "*",
+    "@deepseek-ai/dsh-llm-deepseek": "*",
+    "@deepseek-ai/schemastery": "*"
+  }
+}
