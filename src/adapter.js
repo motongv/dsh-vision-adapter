@@ -1,5 +1,5 @@
 // 视觉适配器：图片 → Kimi → 文字描述，文字 → DeepSeek → 流式回复。
-// 复用官方导出的 DeepSeekAdapter 处理文本侧的流式/错误/重试。
+// 模型名、视觉/文本后端配置都来自 settings 段（设置 → 模型 里可编辑）。
 
 import { LlmAdapter, LlmError, ReasoningEffortId, contentHasImage } from '@deepseek-ai/dsh-llm';
 import { describeImage } from './vision.js';
@@ -12,45 +12,46 @@ const REASONING_EFFORTS = [
   { id: ReasoningEffortId('max'), name: 'Max' },
 ];
 
-const MODELS = {
-  'deepseek-v4-pro-vision': { name: 'DeepSeek V4 Pro（视觉）', upstream: 'deepseek-v4-pro' },
-  'deepseek-v4-flash-vision': { name: 'DeepSeek V4 Flash（视觉）', upstream: 'deepseek-v4-flash' },
+// 视觉模型 id → DeepSeek 上游模型名
+const UPSTREAM_MAP = {
+  'deepseek-v4-pro-vision': 'deepseek-v4-pro',
+  'deepseek-v4-flash-vision': 'deepseek-v4-flash',
 };
 
 export class VisionAdapter extends LlmAdapter {
   /**
-   * @param {object} config 插件配置
-   * @param {() => any} resolveAttachments 返回附件服务（ctx.get('attachments')）
+   * @param {() => object} getConfig 返回当前 settings 快照
+   * @param {() => any} resolveAttachments 返回附件服务
    * @param {import('@deepseek-ai/dsh-llm-deepseek').DeepSeekAdapter} deepseek 文本后端适配器
    */
-  constructor(config, resolveAttachments, deepseek) {
+  constructor(getConfig, resolveAttachments, deepseek) {
     super();
-    this.config = config;
+    this.getConfig = getConfig;
     this.resolveAttachments = resolveAttachments;
     this.deepseek = deepseek;
   }
 
   providerInfo(provider) {
-    return { id: provider, name: 'DeepSeek 视觉桥' };
+    return { id: provider, name: this.getConfig().displayName || 'DeepSeek 视觉桥' };
   }
 
   listModels() {
     return Promise.resolve(
-      Object.entries(MODELS).map(([id, meta]) => ({
+      (this.getConfig().models || []).map((m) => ({
         provider: PROVIDER,
-        id,
-        name: meta.name,
+        id: m.id,
+        name: m.name,
         inputModalities: ['text', 'image'],
       }))
     );
   }
 
   resolveModel(provider, model) {
-    const meta = MODELS[model] ?? { name: model };
+    const meta = (this.getConfig().models || []).find((m) => m.id === model);
     return Promise.resolve({
       provider,
       id: model,
-      name: meta.name,
+      name: meta?.name || model,
       inputModalities: ['text', 'image'],
       context: { contextWindow: 1000000 },
       defaultMaxTokens: 256000,
@@ -62,16 +63,14 @@ export class VisionAdapter extends LlmAdapter {
   }
 
   async *stream(options) {
-    const messages = await this.rewriteMessages(options.messages);
-    const model =
-      this.config.modelMap?.[options.model] ??
-      MODELS[options.model]?.upstream ??
-      'deepseek-v4-pro';
+    const cfg = this.getConfig();
+    const messages = await this.rewriteMessages(options.messages, cfg);
+    const model = UPSTREAM_MAP[options.model] ?? 'deepseek-v4-pro';
     yield* this.deepseek.stream({ ...options, model, messages });
   }
 
   /** 把消息里的 image 块替换成视觉模型的文字描述。 */
-  async rewriteMessages(messages) {
+  async rewriteMessages(messages, cfg) {
     const attachments = this.resolveAttachments?.();
     const out = [];
     for (const message of messages) {
@@ -92,7 +91,7 @@ export class VisionAdapter extends LlmAdapter {
           const stored = await attachments.readImage(block.attachment);
           const base64 = Buffer.from(stored.data).toString('base64');
           const mediaType = block.attachment.mediaType || 'image/png';
-          const desc = await describeImage(this.config, `data:${mediaType};base64,${base64}`);
+          const desc = await describeImage(cfg, `data:${mediaType};base64,${base64}`);
           content.push({ type: 'text', text: `\n[图片内容]\n${desc}\n[/图片内容]\n` });
         } catch (error) {
           content.push({ type: 'text', text: `\n[图片识别失败：${error?.message || error}]\n` });
