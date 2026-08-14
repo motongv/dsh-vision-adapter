@@ -1,5 +1,6 @@
 // 进程内 HTTP 桥服务：接收 OpenAI 兼容的 /v1/chat/completions，
 // 图片交给视觉模型描述、文字交给 DeepSeek 推理，流式回传。
+// 视觉模型的 Key 从上游传来的 Authorization 头读取（即「设置 → 模型」里填的 API Key）。
 
 import { createServer } from 'node:http';
 import { describeImage, readKey } from './vision.js';
@@ -17,7 +18,7 @@ export function startBridgeServer(config) {
     return key;
   }
 
-  async function rewriteContent(content) {
+  async function rewriteContent(content, visionKey) {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return content;
     const parts = [];
@@ -26,7 +27,7 @@ export function startBridgeServer(config) {
         const url = (part.image_url && (part.image_url.url ?? part.image_url)) ?? part.url;
         if (typeof url === 'string' && url.length > 0) {
           try {
-            const desc = await describeImage(config, url);
+            const desc = await describeImage(config, url, visionKey);
             parts.push({ type: 'text', text: `\n[图片内容]\n${desc}\n[/图片内容]\n` });
           } catch (error) {
             parts.push({ type: 'text', text: `\n[图片识别失败：${error?.message || error}]\n` });
@@ -39,12 +40,12 @@ export function startBridgeServer(config) {
     return parts;
   }
 
-  async function rewriteMessages(messages) {
+  async function rewriteMessages(messages, visionKey) {
     const out = [];
     for (const m of messages || []) {
       const msg = { ...m };
       if (msg.role === 'developer') msg.role = 'system';
-      if (Array.isArray(msg.content)) msg.content = await rewriteContent(msg.content);
+      if (Array.isArray(msg.content)) msg.content = await rewriteContent(msg.content, visionKey);
       out.push(msg);
     }
     return out;
@@ -74,8 +75,10 @@ export function startBridgeServer(config) {
         for await (const chunk of req) body += chunk;
         const payload = JSON.parse(body);
         const apiKey = deepseekApiKey();
+        // 视觉模型 Key：上游 pi-ai 适配器通过 Authorization 头传过来（即用户在设置里填的）
+        const visionKey = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '') || undefined;
 
-        const messages = await rewriteMessages(payload.messages);
+        const messages = await rewriteMessages(payload.messages, visionKey);
         const forward = { ...payload, model: DEEPSEEK_MODEL, messages };
         delete forward.base_url;
         if (forward.max_completion_tokens !== undefined && forward.max_tokens === undefined) {

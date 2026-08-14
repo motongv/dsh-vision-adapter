@@ -52,13 +52,13 @@ function cacheKey(dataUri) {
  * @param {string} dataUri `data:<mime>;base64,...`
  * @returns {Promise<string>}
  */
-export async function describeImage(config, dataUri) {
+export async function describeImage(config, dataUri, apiKeyOverride) {
   const key = cacheKey(dataUri);
   if (descCache.has(key)) return descCache.get(key);
 
-  const apiKey = readKey(config.visionApiKey);
+  const apiKey = apiKeyOverride || readKey(config.visionApiKey);
   if (!apiKey) {
-    throw new Error(`缺少视觉模型 API Key（${config.visionApiKey}）：请写入 ~/.dsh/.credentials.yaml 或设置环境变量`);
+    throw new Error(`缺少视觉模型 API Key（${config.visionApiKey}）：请在「设置 → 模型」里填写，或写入 ~/.dsh/.credentials.yaml`);
   }
 
   let lastError;

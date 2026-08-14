@@ -1,7 +1,7 @@
 {
   "name": "dsh-vision-adapter",
-  "version": "0.2.0",
-  "description": "给 DeepSeek Harness 加视觉能力：进程内视觉桥 + llm-pi-ai 提供方，安装即用，拖图识别，设置页可编辑。",
+  "version": "0.3.0",
+  "description": "给 DeepSeek Harness 加视觉能力：为 Kimi/智谱/千问/OpenAI/Gemini/豆包 等各起一个进程内视觉桥，接口已预设，设置页只需填 API Key。",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.js",
