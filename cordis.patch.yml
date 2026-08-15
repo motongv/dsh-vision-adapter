@@ -1,7 +1,6 @@
-# dsh-vision-adapter 的 bundle patch：
-#   1. 插入本插件（为每个视觉厂商各起一个进程内桥服务）；
-#   2. 给 llm-pi-ai 注册多个「视觉桥」提供方，每个的 API 地址/模型名已预设，
-#      用户只需在「设置 → 模型」里填对应厂商的 API Key。
+# dsh-vision-adapter 的 bundle patch：只插入本插件本身。
+# 视觉桥提供方由插件在运行时「增量合并」进 llm-pi-ai settings，因此不会
+# 覆盖 codex 或用户自己加的其它视觉桥提供方。
 - insert:
     - id: dsh-vision-adapter
       name: 'dsh-vision-adapter'
@@ -14,100 +13,43 @@
         presets:
           kimi:
             port: 10102
+            displayName: 'Kimi 视觉'
+            modelName: 'DeepSeek V4 Pro（Kimi 视觉）'
             visionBaseUrl: 'https://api.moonshot.cn/v1'
             visionModel: 'kimi-k3'
             visionApiKey: 'KIMI_API_KEY'
           zhipu:
             port: 10103
+            displayName: '智谱视觉'
+            modelName: 'DeepSeek V4 Pro（智谱视觉）'
             visionBaseUrl: 'https://open.bigmodel.cn/api/paas/v4'
             visionModel: 'glm-4v-flash'
             visionApiKey: 'ZHIPU_API_KEY'
           qwen:
             port: 10104
+            displayName: '通义千问视觉'
+            modelName: 'DeepSeek V4 Pro（千问视觉）'
             visionBaseUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1'
             visionModel: 'qwen-vl-plus'
             visionApiKey: 'DASHSCOPE_API_KEY'
           openai:
             port: 10105
+            displayName: 'OpenAI 视觉'
+            modelName: 'DeepSeek V4 Pro（OpenAI 视觉）'
             visionBaseUrl: 'https://api.openai.com/v1'
             visionModel: 'gpt-4o-mini'
             visionApiKey: 'OPENAI_API_KEY'
           gemini:
             port: 10106
+            displayName: 'Gemini 视觉'
+            modelName: 'DeepSeek V4 Pro（Gemini 视觉）'
             visionBaseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai'
             visionModel: 'gemini-2.0-flash'
             visionApiKey: 'GEMINI_API_KEY'
           doubao:
             port: 10107
+            displayName: '豆包视觉'
+            modelName: 'DeepSeek V4 Pro（豆包视觉）'
             visionBaseUrl: 'https://ark.cn-beijing.volces.com/api/v3'
             visionModel: 'doubao-1.5-vision-pro'
             visionApiKey: 'ARK_API_KEY'
-- id: llm-pi-ai
-  config:
-    providers:
-      vision-kimi:
-        displayName: 'Kimi 视觉'
-        api: openai-completions
-        baseURL: 'http://127.0.0.1:10102/v1'
-        apiKeyEnv: 'KIMI_API_KEY'
-        models:
-          - id: deepseek-v4-pro-vision
-            name: DeepSeek V4 Pro（Kimi 视觉）
-            contextWindow: 1000000
-            maxTokens: 256000
-            input: [ text, image ]
-      vision-zhipu:
-        displayName: '智谱视觉'
-        api: openai-completions
-        baseURL: 'http://127.0.0.1:10103/v1'
-        apiKeyEnv: 'ZHIPU_API_KEY'
-        models:
-          - id: deepseek-v4-pro-vision
-            name: DeepSeek V4 Pro（智谱视觉）
-            contextWindow: 1000000
-            maxTokens: 256000
-            input: [ text, image ]
-      vision-qwen:
-        displayName: '通义千问视觉'
-        api: openai-completions
-        baseURL: 'http://127.0.0.1:10104/v1'
-        apiKeyEnv: 'DASHSCOPE_API_KEY'
-        models:
-          - id: deepseek-v4-pro-vision
-            name: DeepSeek V4 Pro（千问视觉）
-            contextWindow: 1000000
-            maxTokens: 256000
-            input: [ text, image ]
-      vision-openai:
-        displayName: 'OpenAI 视觉'
-        api: openai-completions
-        baseURL: 'http://127.0.0.1:10105/v1'
-        apiKeyEnv: 'OPENAI_API_KEY'
-        models:
-          - id: deepseek-v4-pro-vision
-            name: DeepSeek V4 Pro（OpenAI 视觉）
-            contextWindow: 1000000
-            maxTokens: 256000
-            input: [ text, image ]
-      vision-gemini:
-        displayName: 'Gemini 视觉'
-        api: openai-completions
-        baseURL: 'http://127.0.0.1:10106/v1'
-        apiKeyEnv: 'GEMINI_API_KEY'
-        models:
-          - id: deepseek-v4-pro-vision
-            name: DeepSeek V4 Pro（Gemini 视觉）
-            contextWindow: 1000000
-            maxTokens: 256000
-            input: [ text, image ]
-      vision-doubao:
-        displayName: '豆包视觉'
-        api: openai-completions
-        baseURL: 'http://127.0.0.1:10107/v1'
-        apiKeyEnv: 'ARK_API_KEY'
-        models:
-          - id: deepseek-v4-pro-vision
-            name: DeepSeek V4 Pro（豆包视觉）
-            contextWindow: 1000000
-            maxTokens: 256000
-            input: [ text, image ]
