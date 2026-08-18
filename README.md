@@ -1,5 +1,7 @@
 # dsh-vision-adapter
 
+> **English:** [README.en.md](README.en.md) · **中文:** 本页
+
 给 **DeepSeek Harness（DSH）** 加视觉能力的插件：装完就能**拖图识别**——图片交给视觉模型识别、文字交给 DeepSeek 推理，聊天入口完全不变。
 
 > 这是 DSH（DeepSeek Harness）专属插件，不是通用 OpenAI 客户端工具。要求 DSH Web 界面（`dsh web`）。

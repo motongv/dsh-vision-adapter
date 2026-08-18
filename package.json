@@ -1,6 +1,6 @@
 {
   "name": "dsh-vision-adapter",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "给 DeepSeek Harness 加视觉能力：可视化设置页选视觉厂商（Kimi/智谱/通义/OpenAI/Gemini/豆包/MiniMax/阶跃星辰）并粘贴 API Key，聊天里即可拖图识别——图片走视觉模型、文字走 DeepSeek 推理。",
   "license": "MIT",
   "type": "module",
@@ -27,6 +27,7 @@
     "src",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "LICENSE"
   ],
   "keywords": [
