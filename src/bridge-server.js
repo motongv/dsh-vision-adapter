@@ -11,6 +11,8 @@ export function startBridgeServer(config) {
   const DEEPSEEK_BASE = String(config.deepseekBaseUrl || 'https://api.deepseek.com').replace(/\/+$/, '');
   const DEEPSEEK_MODEL = config.deepseekModel || 'deepseek-v4-pro';
   const BRIDGE_MODEL_IDS = (config.models || []).map((m) => m.id);
+  // 视觉模型 id → DeepSeek 文本模型：选 Pro 桥 → DeepSeek V4 Pro，选 Flash 桥 → DeepSeek V4 Flash。
+  const DEEPSEEK_MODEL_BY_VISION = config.deepseekModelByVision || {};
 
   function deepseekApiKey() {
     const key = readKey(config.deepseekApiKey || 'DEEPSEEK_API_KEY');
@@ -75,11 +77,13 @@ export function startBridgeServer(config) {
         for await (const chunk of req) body += chunk;
         const payload = JSON.parse(body);
         const apiKey = deepseekApiKey();
-        // 视觉模型 Key：上游 pi-ai 适配器通过 Authorization 头传过来（即用户在设置里填的）
-        const visionKey = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '') || undefined;
+        // 视觉模型 Key：直接用配置里的 visionApiKey 解析（支持凭据引用名或明文）。
+        // 不依赖上游 Authorization 头——它可能仍是旧厂商的 key，导致 401。
+        const visionKey = undefined;
 
         const messages = await rewriteMessages(payload.messages, visionKey);
-        const forward = { ...payload, model: DEEPSEEK_MODEL, messages };
+        const targetModel = DEEPSEEK_MODEL_BY_VISION[payload.model] || DEEPSEEK_MODEL;
+        const forward = { ...payload, model: targetModel, messages };
         delete forward.base_url;
         if (forward.max_completion_tokens !== undefined && forward.max_tokens === undefined) {
           forward.max_tokens = forward.max_completion_tokens;
@@ -121,6 +125,11 @@ export function startBridgeServer(config) {
     } catch (error) {
       json(res, 500, { error: { message: String(error?.message || error), type: 'server_error' } });
     }
+  });
+
+  // 端口被占用等错误只记录，不抛出——避免整个 DSH 进程因此崩溃。
+  server.on('error', (error) => {
+    process.stderr.write(`dsh-vision-adapter bridge error on ${HOST}:${PORT}: ${error?.message || error}\n`);
   });
 
   server.listen(PORT, HOST, () => {

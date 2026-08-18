@@ -7,10 +7,20 @@ import { createHash } from 'node:crypto';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 
-const DEFAULT_PROMPT =
+const PROMPT_ZH =
   '请详细、客观地描述这张图片的全部内容，包括：主体与场景、人物或物体、' +
   '文字（如有请逐字转录）、颜色与布局。' +
-  '若是表格/图表/界面/代码截图，请结构化地完整描述。';
+  '若是表格/图表/界面/代码截图，请结构化地完整描述。请用中文回答。';
+
+const PROMPT_EN =
+  'Describe this image in detail and objectively: subjects and scene, people or objects, ' +
+  'any visible text (transcribe it verbatim), colors and layout. ' +
+  'For tables, charts, UI, or code screenshots, structure the description completely. Answer in English.';
+
+/** 按输出语言选择描述提示词。 */
+export function describePrompt(language) {
+  return language === 'en' ? PROMPT_EN : PROMPT_ZH;
+}
 
 export function dshHome() {
   const override = process.env.DSH_HOME;
@@ -40,6 +50,24 @@ export function readKey(name) {
   return '';
 }
 
+const CREDENTIAL_REF_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+/** 判断一个字符串是「凭据引用名」（如 DSH_VISION_API_KEY）还是明文 key。 */
+export function isCredentialRef(value) {
+  return typeof value === 'string' && CREDENTIAL_REF_PATTERN.test(value);
+}
+
+/**
+ * 解析视觉 API Key：引用名 → 从环境/凭据文件读取；否则当作明文 key 直接使用。
+ * @param {string} apiKey
+ * @returns {string}
+ */
+export function resolveApiKey(apiKey) {
+  if (!apiKey) return '';
+  if (isCredentialRef(apiKey)) return readKey(apiKey);
+  return apiKey;
+}
+
 const descCache = new Map();
 
 function cacheKey(dataUri) {
@@ -56,9 +84,9 @@ export async function describeImage(config, dataUri, apiKeyOverride) {
   const key = cacheKey(dataUri);
   if (descCache.has(key)) return descCache.get(key);
 
-  const apiKey = apiKeyOverride || readKey(config.visionApiKey);
+  const apiKey = apiKeyOverride || resolveApiKey(config.visionApiKey);
   if (!apiKey) {
-    throw new Error(`缺少视觉模型 API Key（${config.visionApiKey}）：请在「设置 → 模型」里填写，或写入 ~/.dsh/.credentials.yaml`);
+    throw new Error(`缺少视觉模型 API Key（${config.visionApiKey}）：请在「设置 → 视觉」里填写，或写入 ~/.dsh/.credentials.yaml`);
   }
 
   let lastError;
@@ -87,7 +115,7 @@ async function callVision(config, apiKey, dataUri) {
         role: 'user',
         content: [
           { type: 'image_url', image_url: { url: dataUri } },
-          { type: 'text', text: DEFAULT_PROMPT },
+          { type: 'text', text: describePrompt(config.language) },
         ],
       },
     ],

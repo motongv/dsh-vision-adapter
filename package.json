@@ -1,17 +1,26 @@
 {
   "name": "dsh-vision-adapter",
-  "version": "0.3.1",
-  "description": "给 DeepSeek Harness 加视觉能力：为 Kimi/智谱/千问/OpenAI/Gemini/豆包 等各起一个进程内视觉桥，接口已预设，设置页只需填 API Key。",
+  "version": "0.6.2",
+  "description": "给 DeepSeek Harness 加视觉能力：可视化设置页里选视觉厂商（Kimi/智谱/千问/OpenAI/Gemini/豆包）并填 API Key，保存后即可在聊天里选择对应视觉模型——图片交给视觉模型识别、文字交给 DeepSeek 推理。",
   "license": "MIT",
   "type": "module",
   "main": "./src/index.js",
   "exports": {
     ".": "./src/index.js",
+    "./client": "./src/client.js",
     "./package.json": "./package.json"
   },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-ui-primitives"
+      ]
     }
   },
   "files": [
@@ -32,6 +41,17 @@
     "node": ">=18"
   },
   "peerDependencies": {
-    "@deepseek-ai/schemastery": "*"
+    "@deepseek-ai/cordis": ">=4.0.0-rc.7 <5.0.0",
+    "@deepseek-ai/schemastery": ">=3.18.0 <4.0.0",
+    "@deepseek-ai/dsh-settings": ">=0.0.1-rc.1 <0.2.0",
+    "@deepseek-ai/dsh-credentials": ">=0.0.1-rc.1 <0.2.0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.0.1-rc.1 <0.2.0",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.0.1-rc.1 <0.2.0",
+    "react": "^18.2.0"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh-host-webserver": {
+      "optional": true
+    }
   }
 }
